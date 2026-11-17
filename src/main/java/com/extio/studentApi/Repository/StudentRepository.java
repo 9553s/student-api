@@ -7,5 +7,6 @@ import java.util.UUID;
 
 @org.springframework.stereotype.Repository
 public interface StudentRepository extends JpaRepository<Student, UUID> {
+    boolean existsByEmail(String email);
 
 }

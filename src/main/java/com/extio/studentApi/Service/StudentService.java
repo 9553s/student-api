@@ -4,6 +4,8 @@ package com.extio.studentApi.Service;
 import com.extio.studentApi.DTO.StudentRequest;
 import com.extio.studentApi.DTO.StudentResponse;
 import com.extio.studentApi.Entity.Student;
+import com.extio.studentApi.ExceptionHandling.EmailAlreadyExistsException;
+import com.extio.studentApi.ExceptionHandling.StudentNotFoundException;
 import com.extio.studentApi.Repository.StudentRepository;
 
 import org.springframework.stereotype.Service;
@@ -35,14 +37,19 @@ public class StudentService {
 
         Student student = studentRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Student not found"));
+                        new StudentNotFoundException("Student not found"));
 
         return convertToResponse(student);
     }
 
     // Create student
-    public StudentResponse creatStudent(StudentRequest request) {
+    public StudentResponse createStudent(StudentRequest request) {
 
+        if (studentRepository.existsByEmail(request.getEmail())) {
+            throw new EmailAlreadyExistsException(
+                    "Email already registered: " + request.getEmail()
+            );
+        }
         Student student = new Student();
 
         student.setName(request.getName());
@@ -61,7 +68,7 @@ public class StudentService {
 
         Student student = studentRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Student not found"));
+                        new StudentNotFoundException("Student not found with ID: "+ id));
 
         student.setName(request.getName());
         student.setEmail(request.getEmail());
@@ -77,7 +84,7 @@ public class StudentService {
 
         Student student = studentRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Student not found"));
+                        new StudentNotFoundException("Student not found with ID:"+ id));
 
         studentRepository.delete(student);
     }
