@@ -1,5 +1,6 @@
 package com.extio.studentApi;
 
+import com.extio.studentApi.DTO.StudentRequest;
 import com.extio.studentApi.Entity.Student;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.ArgumentMatchers.any;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -87,6 +89,101 @@ public class StudentServiceTest {
 
 
     }
+    @Test
+    void testCreateStudent(){
+
+        StudentRequest request1 = new StudentRequest();
+
+        request1.setName("siddu");
+        request1.setEmail("siddu@gmail.com");
+        request1.setCourse("Java");
+
+        when(studentRepository.existsByEmail("siddu@gmail.com")).thenReturn(false);
+
+        Student student1 = new Student();
+
+        student1.setName("siddu");
+        student1.setEmail("siddu@gmail.com");
+        student1.setCourse("Java");
+
+        when(studentRepository.save(any(Student.class))).thenReturn(student1);
+
+        //Act
+        StudentResponse result = studentService.createStudent(request1);
+
+        //a
+        assertEquals("siddu",result.getName());
+        assertEquals("siddu@gmail.com" , result.getEmail());
+        assertEquals("Java" , result.getCourse());
+
+
+        verify(studentRepository).existsByEmail("siddu@gmail.com");
+        verify(studentRepository).save(any(Student.class));
+    }
+
+    @Test
+    void testUpdateStudent(){
+        UUID id = UUID.randomUUID();
+
+        // arrange
+        Student student1 = new Student();
+        student1.setId(id);
+        student1.setName("old");
+        student1.setEmail("old@gmailcom");
+        student1.setCourse("Python");
+
+        //Arrang
+
+        StudentRequest request1 = new StudentRequest();
+        request1.setName("siddu");
+        request1.setEmail("siddu@gmail.com");
+        request1.setCourse("Java");
+
+        when(studentRepository.findById(id)).thenReturn(Optional.of(student1));
+
+        when(studentRepository.save(any(Student.class))).thenReturn(student1);
+
+        //act
+        StudentResponse result = studentService.updateStudent(id, request1);
+
+        assertEquals("siddu", result.getName());
+        assertEquals("siddu@gmail.com", result.getEmail());
+        assertEquals("Java", result.getCourse());
+
+        verify(studentRepository).findById(id);
+        verify(studentRepository).save(any(Student.class));
+
+
+
+    }
+
+    @Test
+    void testDeleteStudent(){
+        UUID id = UUID.randomUUID();
+
+        // arrange
+        Student student1 = new Student();
+        student1.setId(id);
+        student1.setName("old");
+        student1.setEmail("old@gmailcom");
+        student1.setCourse("Python");
+
+        when(studentRepository.findById(id)).thenReturn(Optional.of(student1));
+
+
+        //act
+        studentService.deleteStudent(id);
+
+        verify(studentRepository).findById(id);
+        verify(studentRepository).delete(student1);
+
+
+
+
+
+    }
+
+
 
 
 

@@ -43,7 +43,7 @@ public class StudentService {
     }
 
     // Create student
-    public StudentResponse createStudent(StudentRequest request) {
+    public  StudentResponse createStudent(StudentRequest request) {
 
         if (studentRepository.existsByEmail(request.getEmail())) {
             throw new EmailAlreadyExistsException(
