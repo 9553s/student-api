@@ -4,9 +4,12 @@ import com.extio.studentApi.DTO.StudentRequest;
 import com.extio.studentApi.Entity.Student;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.extio.studentApi.DTO.StudentResponse;
+import com.extio.studentApi.ExceptionHandling.EmailAlreadyExistsException;
+import com.extio.studentApi.ExceptionHandling.StudentNotFoundException;
 import com.extio.studentApi.Repository.StudentRepository;
 import com.extio.studentApi.Service.StudentService;
 import org.junit.jupiter.api.Test;
@@ -183,6 +186,42 @@ public class StudentServiceTest {
 
     }
 
+
+    @Test
+    void testGetStudentByIdNotFound(){
+        UUID id = UUID.randomUUID();
+        when(studentRepository.findById(id)).thenReturn(Optional.empty());
+
+        //act + assert
+        assertThrows(StudentNotFoundException.class, () -> {
+            studentService.getStudentById(id);
+        });
+
+        //verify
+        verify(studentRepository).findById(id);
+
+
+    }
+
+
+    @Test
+    void testEmailAlreadyExistsException(){
+        StudentRequest  student1 = new StudentRequest ();
+
+        student1.setName("old");
+        student1.setEmail("old@gmailcom");
+        student1.setCourse("Python");
+
+        when(studentRepository.existsByEmail("old@gmailcom")).thenReturn(true);
+
+        assertThrows(EmailAlreadyExistsException.class, () -> {
+            studentService.createStudent(student1);
+        });
+
+        verify(studentRepository).existsByEmail("old@gmailcom");
+
+
+    }
 
 
 
