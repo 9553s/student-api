@@ -223,6 +223,30 @@ public class StudentServiceTest {
 
     }
 
+    @Test
+    void testStudentNotFound(){
+
+        UUID id = UUID.randomUUID();
+        StudentRequest request1 = new StudentRequest();
+        request1.setName("siddu");
+        request1.setEmail("siddu@gmail.com");
+        request1.setCourse("Java");
+
+        // arrange
+
+        when(studentRepository.findById(id)).thenReturn(Optional.empty());
+
+        // act  + assert
+        assertThrows(StudentNotFoundException.class, () ->{
+            studentService.updateStudent(id, request1 );
+
+
+        });
+
+        verify(studentRepository).findById(id);
+
+    }
+
 
 
 
