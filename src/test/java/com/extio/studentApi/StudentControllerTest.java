@@ -6,7 +6,10 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import com.extio.studentApi.ExceptionHandling.StudentNotFoundException;
+import com.extio.studentApi.ExceptionHandling.EmailAlreadyExistsException;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import com.extio.studentApi.Controller.StudentController;
 import com.extio.studentApi.DTO.StudentRequest;
 import com.extio.studentApi.DTO.StudentResponse;
@@ -170,6 +173,107 @@ public class StudentControllerTest {
 
 
     }
+
+    @Test
+    void testStudentNotFoundException() throws Exception {
+
+        // Arrange
+        UUID id = UUID.randomUUID();
+
+        doThrow(new StudentNotFoundException("Student not found"))
+                .when(studentService).getStudentById(id);
+
+        // Act + Assert
+        mockMvc.perform(get("/students/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Student not Found"))
+                .andExpect(jsonPath("$.detail").value("Student not found"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+
+    @Test
+    void testEmailAlreadyExistsException() throws Exception {
+
+        // Arrange
+        StudentRequest request = new StudentRequest();
+        request.setName("siddu");
+        request.setEmail("siddu@gmail.com");
+        request.setCourse("Java");
+
+        doThrow(new EmailAlreadyExistsException(
+                "Email already registered: siddu@gmail.com"))
+                .when(studentService).createStudent(any(StudentRequest.class));
+
+        // Act + Assert
+        mockMvc.perform(post("/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("this email is already used"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+
+    @Test
+    void testInvalidRequestBody() throws Exception {
+
+        // Act + Assert
+        mockMvc.perform(put("/students/{id}", UUID.randomUUID()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid Request Body"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+
+    @Test
+    void testValidationErrors() throws Exception {
+
+        // Arrange
+        String invalidRequest = """
+            {
+                "name": "",
+                "email": "wrong-email",
+                "course": ""
+            }
+            """;
+
+        // Act + Assert
+        mockMvc.perform(post("/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidRequest))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").exists())
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+
+    @Test
+    void testUnexpectedException() throws Exception {
+
+        // Arrange
+        doThrow(new RuntimeException("Internal database details"))
+                .when(studentService).getAllStudents();
+
+        // Act + Assert
+        mockMvc.perform(get("/students"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.title").value("Internal Server Error"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail")
+                        .value("An unexpected error occurred. Please try again later."))
+                .andExpect(jsonPath("$.trace").doesNotExist())
+                .andExpect(content().string(
+                        org.hamcrest.Matchers.not(
+                                org.hamcrest.Matchers.containsString(
+                                        "Internal database details"))));
+    }
+
 
 
 
